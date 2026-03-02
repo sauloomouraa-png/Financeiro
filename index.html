@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pro - Acesso Restrito</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .vencido { border-left: 5px solid #ef4444; background-color: #fee2e2; }
+        .pago-row { opacity: 0.5; background-color: #f0fdf4; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        #tela-login { backdrop-filter: blur(8px); }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800">
+
+    <div id="tela-login" class="fixed inset-0 z-[100] bg-slate-900/90 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center">
+            <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span class="text-2xl">🔐</span>
+            </div>
+            <h2 id="login-titulo" class="text-2xl font-bold mb-2">Acesso Restrito</h2>
+            <p id="login-msg" class="text-slate-500 text-sm mb-6">Por favor, insira sua senha para continuar.</p>
+            
+            <input type="password" id="input-senha" placeholder="Sua senha" class="w-full border-2 rounded-xl p-3 mb-4 outline-none focus:border-blue-500 text-center text-lg">
+            <button onclick="verificarSenha()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition">Entrar no Sistema</button>
+            <button onclick="resetarSenha()" class="text-xs text-slate-400 mt-6 block mx-auto hover:text-red-500 transition">Esqueci a senha (apaga todos os dados)</button>
+        </div>
+    </div>
+
+    <div id="app-content" class="hidden p-4 md:p-8">
+        <div id="conteudo-para-pdf" class="max-w-6xl mx-auto">
+            <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                <div>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Finanças Inteligentes</h1>
+                    <p class="text-slate-500">Gestão de Fluxo de Caixa</p>
+                </div>
+                <div class="flex gap-2 no-print items-center">
+                    <select id="filtroMes" onchange="renderizar()" class="bg-white border rounded-lg px-4 py-2 shadow-sm font-medium outline-none"></select>
+                    <button onclick="gerarPDF()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition font-bold">📄 PDF</button>
+                    <button onclick="logout()" class="bg-slate-200 text-slate-600 p-2 rounded-lg hover:bg-red-100 hover:text-red-600" title="Sair">🔒</button>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-5 rounded-2xl card-shadow border-t-4 border-green-500 text-center">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Previsão Entradas</span>
+                    <p id="totalReceber" class="text-xl font-bold text-green-600 mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl card-shadow border-t-4 border-red-500 text-center">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Previsão Saídas</span>
+                    <p id="totalPagar" class="text-xl font-bold text-red-600 mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl card-shadow border-t-4 border-emerald-600 text-center">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Efetivado (Real)</span>
+                    <p id="totalEfetivado" class="text-xl font-bold text-emerald-700 mt-1">R$ 0,00</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl card-shadow border-t-4 border-blue-600 text-center">
+                    <span class="text-xs font-bold text-slate-400 uppercase">Saldo Estimado</span>
+                    <p id="saldoTotal" class="text-xl font-bold text-blue-700 mt-1">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-white p-6 rounded-2xl card-shadow border border-slate-100 no-print">
+                        <h2 class="text-lg font-bold mb-4">Novo Lançamento</h2>
+                        <form id="formFinanceiro" class="space-y-3">
+                            <input type="text" id="desc" placeholder="Descrição" required class="w-full border rounded-xl p-3 outline-none focus:ring-2 focus:ring-blue-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" step="0.01" id="valor" placeholder="Valor R$" required class="border rounded-xl p-3 outline-none">
+                                <input type="date" id="data" required class="border rounded-xl p-3 outline-none">
+                            </div>
+                            <select id="tipo" class="w-full border rounded-xl p-3 bg-slate-50 outline-none font-medium">
+                                <option value="receita">🟢 Entrada (Receber)</option>
+                                <option value="despesa">🔴 Saída (Pagar)</option>
+                            </select>
+                            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transition">Registrar</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl card-shadow">
+                        <h2 class="text-lg font-bold mb-4 text-center">Balanço do Mês</h2>
+                        <canvas id="meuGrafico" height="250"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-8 bg-white p-6 rounded-2xl card-shadow min-h-[400px]">
+                    <h2 class="text-lg font-bold mb-4">Lançamentos</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-slate-400 text-xs border-b uppercase font-bold tracking-wider">
+                                    <th class="pb-3">Data</th>
+                                    <th class="pb-3">Descrição</th>
+                                    <th class="pb-3 text-right">Valor</th>
+                                    <th class="pb-3 text-center no-print">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaFinanceira"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SEGURANÇA ---
+        const SENHA_KEY = 'financas_pass_hash';
+        let lancamentos = JSON.parse(localStorage.getItem('financas_saulo_v4')) || [];
+        let chartInstance = null;
+
+        function verificarSenha() {
+            const senhaSalva = localStorage.getItem(SENHA_KEY);
+            const inputSenha = document.getElementById('input-senha').value;
+
+            if (!senhaSalva) {
+                if (inputSenha.length < 4) return alert("Crie uma senha com pelo menos 4 dígitos.");
+                localStorage.setItem(SENHA_KEY, btoa(inputSenha)); // Encode simples para não ficar texto puro
+                acessarApp();
+            } else {
+                if (btoa(inputSenha) === senhaSalva) {
+                    acessarApp();
+                } else {
+                    alert("Senha incorreta!");
+                }
+            }
+        }
+
+        function acessarApp() {
+            document.getElementById('tela-login').style.display = 'none';
+            document.getElementById('app-content').classList.remove('hidden');
+            renderizar();
+        }
+
+        function logout() { window.location.reload(); }
+
+        function resetarSenha() {
+            if(confirm("ATENÇÃO: Isso apagará TODA sua senha e TODOS os seus dados financeiros permanentemente. Deseja continuar?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        // --- LÓGICA DO APP ---
+        const form = document.getElementById('formFinanceiro');
+        const filtroMes = document.getElementById('filtroMes');
+        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        
+        const mesAtual = new Date().getMonth();
+        meses.forEach((m, i) => {
+            const opt = document.createElement('option');
+            opt.value = i; opt.text = m;
+            if(i === mesAtual) opt.selected = true;
+            filtroMes.appendChild(opt);
+        });
+
+        // Configurar tela inicial (Se é primeiro acesso)
+        if (!localStorage.getItem(SENHA_KEY)) {
+            document.getElementById('login-titulo').innerText = "Criar Nova Senha";
+            document.getElementById('login-msg').innerText = "Este é seu primeiro acesso. Defina uma senha de segurança.";
+        }
+
+        form.onsubmit = (e) => {
+            e.preventDefault();
+            lancamentos.push({
+                id: Date.now(),
+                desc: document.getElementById('desc').value,
+                valor: parseFloat(document.getElementById('valor').value),
+                data: document.getElementById('data').value,
+                tipo: document.getElementById('tipo').value,
+                pago: false
+            });
+            salvar();
+            form.reset();
+        };
+
+        function salvar() {
+            localStorage.setItem('financas_saulo_v4', JSON.stringify(lancamentos));
+            renderizar();
+        }
+
+        function alternarStatus(id) {
+            const idx = lancamentos.findIndex(l => l.id === id);
+            lancamentos[idx].pago = !lancamentos[idx].pago;
+            salvar();
+        }
+
+        function excluir(id) {
+            if(confirm('Excluir este lançamento?')) {
+                lancamentos = lancamentos.filter(l => l.id !== id);
+                salvar();
+            }
+        }
+
+        function renderizar() {
+            const lista = document.getElementById('listaFinanceira');
+            const mesSel = parseInt(filtroMes.value);
+            lista.innerHTML = '';
+            let tRec = 0; let tPag = 0; let tEfeti = 0;
+            const hoje = new Date().toISOString().split('T')[0];
+
+            const itensMes = lancamentos.filter(l => new Date(l.data).getMonth() === mesSel);
+
+            itensMes.sort((a,b) => new Date(a.data) - new Date(b.data)).forEach(l => {
+                const isVencido = l.data < hoje && !l.pago;
+                if (l.pago) tEfeti += (l.tipo === 'receita' ? l.valor : -l.valor);
+                if (l.tipo === 'receita') tRec += l.valor; else tPag += l.valor;
+
+                const tr = document.createElement('tr');
+                tr.className = `border-b transition ${l.pago ? 'pago-row' : ''} ${isVencido ? 'vencido' : ''}`;
+                tr.innerHTML = `
+                    <td class="py-4 text-sm font-mono">${l.data.split('-').reverse().join('/')}</td>
+                    <td class="py-4 font-medium">
+                        ${l.desc} ${l.pago ? '✅' : ''}
+                    </td>
+                    <td class="py-4 text-right font-bold ${l.tipo === 'receita' ? 'text-green-600' : 'text-red-600'}">
+                        R$ ${l.valor.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                    </td>
+                    <td class="py-4 text-center space-x-2 no-print">
+                        <button onclick="alternarStatus(${l.id})" class="bg-white border px-2 py-1 rounded shadow-sm hover:bg-slate-50">${l.pago ? 'Abrir' : 'Baixar'}</button>
+                        <button onclick="excluir(${l.id})" class="text-red-400 text-lg">×</button>
+                    </td>
+                `;
+                lista.appendChild(tr);
+            });
+
+            document.getElementById('totalReceber').innerText = `R$ ${tRec.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('totalPagar').innerText = `R$ ${tPag.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('totalEfetivado').innerText = `R$ ${tEfeti.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('saldoTotal').innerText = `R$ ${(tRec - tPag).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+
+            atualizarGrafico(tRec, tPag);
+        }
+
+        function atualizarGrafico(receita, despesa) {
+            const ctx = document.getElementById('meuGrafico').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Entradas', 'Saídas'],
+                    datasets: [{
+                        data: [receita, despesa],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderRadius: 10
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function gerarPDF() {
+            const elemento = document.getElementById('conteudo-para-pdf');
+            const opt = {
+                margin: 10,
+                filename: `Financeiro_${meses[filtroMes.value]}.pdf`,
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            html2pdf().set(opt).from(elemento).save();
+        }
+    </script>
+</body>
+</html>
